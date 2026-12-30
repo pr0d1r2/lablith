@@ -36,3 +36,17 @@ fn a_key_finding_names_its_line_and_the_key() {
         "{shown}"
     );
 }
+
+/// `src/check:V21`, `src/gate:V88`: `keep` is GitLab-only; the fix is to
+/// drop it, since a fresh checkout has nothing to keep.
+#[test]
+fn a_keep_row_is_named_with_the_drop_fix() {
+    let text = "format 1\n## workflows\nid|kind|systems|cache|args\n\
+                ci|gate|-|-|keep=target\n";
+    let reg = parse(text).unwrap_or_default();
+    let shown: Vec<String> =
+        portable(&reg).iter().map(ToString::to_string).collect();
+    let want = ".lablith:4: arg `keep` is GitLab-only; actlith cannot \
+        render it\n  fix: drop `keep=` from the row before `actlith gen`";
+    assert_eq!(shown, [want]);
+}
