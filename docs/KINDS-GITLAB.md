@@ -163,6 +163,18 @@ The hk gate on every supported system.
   secret, pushing the dev shell's inputs to an https cache first.
 - args: `command` (default `nix develop --command hk check --all --check`),
   `timeout` (job minutes, default `30`).
+- GitLab only: `keep=<path>[;<path>...]` sets
+  `GIT_CLEAN_FLAGS: '-ffdx -e <path> ...'` on every job, so the
+  `git clean` before each job spares those paths in a checkout that
+  persists between jobs (a shell executor, or a Docker executor whose
+  builds directory persists): `ci|gate|-|-|timeout=60,keep=target` keeps
+  cargo's `target`, `keep=vendor/bundle` an in-tree Bundler install.
+  Paths split on `;`, since `,` splits args. Each is relative to the
+  checkout, inside it (no `..`), and free of quotes, `$`, `\` and
+  whitespace; anything else is refused naming the fix. Another kind
+  refuses `keep`. actlith has no `keep`: `lablith portable` names the row,
+  and the move to GitHub drops the arg, losing only the kept paths
+  (`lablith check` lets it pass).
 
 ## `build`
 
