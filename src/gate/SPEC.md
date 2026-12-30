@@ -36,8 +36,10 @@ sib|src/cli|clap verbs, flags, exit codes, completions, man page
 ## §V INVARIANTS
 
 V68: `gate` row → ∀ row system 1 job `<id>:gate:<system>`, `GIT_DEPTH` 0, ⊥ schedule; command runs through `cachix.sh` iff row names a cache, as 1 quoted word
+V88: `keep=a;b` → `GIT_CLEAN_FLAGS: '-ffdx -e a -e b'`; ⊥ `keep` → same bytes; bad path (empty, absolute, `..`, quote, `$`, space), other kind → exit 2
 
 ## §T TASKS
 
 id|status|task|cites
 T19|x|kind `gate`|`src/pipeline:V10`,`src/kind:V11`,`src/kind:V12`,`.:V24`
+T80|.|`keep` arg|V88
