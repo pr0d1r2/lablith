@@ -93,6 +93,28 @@ fn portable_passes_every_v1_row() {
     let _ = fs::remove_dir_all(&root);
 }
 
+/// A `gate` row that keeps `target` (`src/gate:V88`).
+const KEEP: &str = "format 1\n## workflows\nid|kind|systems|cache|args\n\
+                    ci|gate|x86_64-linux|-|keep=target\n";
+
+/// `src/check:V21`: `check` passes a `keep` row, `portable` names it.
+#[test]
+fn check_passes_keep_and_portable_names_it() {
+    let root = scratch("files-keep");
+    put(&root, ".lablith", KEEP);
+    let _ = ran(generate(&root, false));
+    let checked = ran(check(&root));
+    let moved = ran(portable(&root));
+    let _ = fs::remove_dir_all(&root);
+    assert_eq!(checked, Outcome::ok(""));
+    assert_eq!(moved.code, 1);
+    assert!(
+        moved.err.contains("arg `keep` is GitLab-only"),
+        "{}",
+        moved.err
+    );
+}
+
 #[test]
 fn a_missing_lablith_is_exit_two_naming_seed() {
     let root = scratch("files-missing");
