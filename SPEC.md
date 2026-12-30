@@ -69,14 +69,14 @@ R10|config file name|? pipelith open question 1; blocks `docs/RELEASE.md` only (
 ## §V INVARIANTS
 
 V1: deterministic: same `.lablith` + same version → byte-identical files. ⊥ clock, ⊥ host, ⊥ env, ⊥ network in `gen`|`check`|`detect`|`report`|`portable`
-V4: `## workflows` row valid in `.lablith` ↔ valid in `.actlith` (same columns, same `Row::check`, `Extras` empty in v1)
+V4: `## workflows` row valid in `.lablith` ↔ valid in `.actlith` (same columns, same `Row::check`); sole `Extras` = GitLab-only `gate` arg `keep` (`src/gate:V88`): `portable` names it, release drops it
 V20: ⊥ private name (runner tag, registry, host, project path) of self-hosted instance in committed file; built-in runner tags neutral (nix system + `nix`)
 V23: crate & bin `lablith`. rejected names → R2
 V24: ∀ kind ∈ pipelith `docs/KINDS.md` ! row in `docs/KINDS-GITLAB.md` & §V coverage & §T row; parity test (kind list code order, args key/required/default) ⊥ drift. doc ≠ spec = bug
 V25: emitted bytes change for same inputs → ≥ minor version + CHANGELOG naming files consumers see change; golden diff w/o changelog touch → red
 V27: GitLab-only product features (security templates, Auto DevOps, environments, review apps, services) ⊥ rendered; need → `## hand-written`
 V49: ⊥ `import` verb in v1 (R1: 2 hand-written pipelines, neither kind-shaped); existing pipelines → `## hand-written` | rows by hand
-V67: `docs/RELEASE.md` steps, 1 reviewed commit: rename `.lablith` → `.actlith`; drop `## images` & `## runners`; rewrite `## hand-written` paths to `.github/workflows/`; `actlith gen`; delete `.gitlab-ci.yml` & `.gitlab/ci/` & `scripts/lablith/`. then outside repo: delete GitLab schedules & `LABLITH_TOKEN`, create GitHub secrets per `actlith report`
+V67: `docs/RELEASE.md` steps, 1 reviewed commit: rename `.lablith` → `.actlith`; drop `## images` & `## runners` & `keep=` args; rewrite `## hand-written` paths to `.github/workflows/`; `actlith gen`; delete `.gitlab-ci.yml` & `.gitlab/ci/` & `scripts/lablith/`. then outside repo: delete GitLab schedules & `LABLITH_TOKEN`, create GitHub secrets per `actlith report`
 
 ## §T TASKS
 
