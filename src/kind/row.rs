@@ -9,15 +9,25 @@ use std::ops::Deref;
 use super::contract::Kind;
 use super::error::KindError;
 use crate::core::cache::{BinaryCache, Caches};
-use crate::core::kind::{Checked, Extras, KindSpec, Row as Base};
+use crate::core::kind::{
+    ArgDefault, ArgSpec, Checked, Extras, GATE, KindSpec, Row as Base,
+};
 use crate::registry::WorkflowRow;
 use crate::system::RunnerTable;
 
-/// The kinds and arg keys only lablith knows: none, so every row lablith
-/// renders works on every forge (`.:V4`, `src/check:V21`).
+/// The GitLab-only `gate` arg `keep` (`src/gate:V88`): paths `git clean`
+/// spares between jobs on a runner whose checkout persists.
+pub(crate) const KEEP: ArgSpec = ArgSpec {
+    key: "keep",
+    required: false,
+    default: ArgDefault::None,
+};
+
+/// The kinds and arg keys only lablith knows: `keep` alone, which
+/// `portable` names so a release drops it (`.:V4`, `src/check:V21`).
 pub(crate) const EXTRAS: Extras<'static> = Extras {
     kinds: &[],
-    keys: &[],
+    keys: &[KEEP],
 };
 
 /// A checked row: pipelith's row, read through `Deref`, and the cache it
@@ -76,12 +86,29 @@ pub(crate) fn check(
     runners: &RunnerTable,
     caches: &Caches,
 ) -> Result<Row, KindError> {
-    let mut checked: Row =
-        Base::check_with(kind.spec(), row, &EXTRAS, caches)?.into();
+    let spec = kind.spec();
+    let mut checked: Row = Base::check_with(spec, row, &EXTRAS, caches)?.into();
+    if spec.name != GATE.name && checked.args.get(KEEP.key).is_some() {
+        return Err(foreign_keep(spec, row.line));
+    }
     if row.systems.is_empty() {
         checked.base.systems.retain(|&s| runners.covers(s));
     }
     Ok(checked)
+}
+
+/// `keep` on a kind other than `gate`, which alone keeps paths from
+/// `git clean` (`src/gate:V88`).
+fn foreign_keep(spec: &KindSpec, line: usize) -> KindError {
+    let keys: Vec<&str> = spec.schema.iter().map(|a| a.key).collect();
+    KindError::row(
+        line,
+        format!("kind `{}` has no arg `keep`", spec.name),
+        format!(
+            "remove `keep`, which only `gate` takes, or use one of: {}",
+            keys.join(", ")
+        ),
+    )
 }
 
 #[cfg(test)]
