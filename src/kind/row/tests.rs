@@ -1,17 +1,19 @@
 use super::{EXTRAS, check};
 use crate::core::cache::Caches;
-use crate::kind::{GATE, Kind, KindError, KindSpec, Row, Secret, Tables};
+use crate::kind::{
+    BUILD, GATE, Kind, KindError, KindSpec, Row, Secret, Tables,
+};
 use crate::pipeline::Job;
 use crate::registry::parse;
 use crate::script::Script;
 use crate::system::RunnerTable;
 
-/// A kind for the check alone: pipelith's `gate`, no jobs.
-struct Probe;
+/// A kind for the check alone: pipelith's spec, no jobs.
+struct Probe(&'static KindSpec);
 
 impl Kind for Probe {
     fn spec(&self) -> &'static KindSpec {
-        &GATE
+        self.0
     }
     fn secrets(&self, _: &Row) -> Vec<Secret> {
         Vec::new()
@@ -25,17 +27,48 @@ impl Kind for Probe {
 }
 
 fn row(cells: &str) -> Result<Row, KindError> {
+    probed(&GATE, cells)
+}
+
+/// `cells` checked as a row of `spec`.
+fn probed(spec: &'static KindSpec, cells: &str) -> Result<Row, KindError> {
     let text = format!(
         "format 1\n## workflows\nid|kind|systems|cache|args\n{cells}\n"
     );
     let reg = parse(&text).unwrap_or_default();
     let raw = reg.workflows.first().cloned().unwrap_or_default();
-    check(&Probe, &raw, &RunnerTable::builtin(), &Caches::default())
+    check(
+        &Probe(spec),
+        &raw,
+        &RunnerTable::builtin(),
+        &Caches::default(),
+    )
+}
+
+/// `src/gate:V88`: `keep` is the one GitLab-only key, and no kind.
+#[test]
+fn lablith_declares_keep_as_its_only_forge_only_key() {
+    let keys: Vec<&str> = EXTRAS.keys.iter().map(|k| k.key).collect();
+    assert_eq!((EXTRAS.kinds.len(), keys), (0, vec!["keep"]));
 }
 
 #[test]
-fn lablith_declares_no_forge_only_kind_or_key() {
-    assert!(EXTRAS.kinds.is_empty() && EXTRAS.keys.is_empty());
+fn a_gate_row_takes_keep() {
+    let r = row("ci|gate|-|-|keep=target;vendor/bundle");
+    let got = r.map(|r| r.args.get("keep").map(str::to_owned));
+    assert_eq!(got, Ok(Some("target;vendor/bundle".to_owned())));
+}
+
+/// `src/gate:V88`: only `gate` keeps paths; another kind refuses `keep`.
+#[test]
+fn another_kind_refuses_keep_naming_the_fix() {
+    let e = probed(&BUILD, "pkg|build|-|-|package=x,keep=target");
+    let e = e.err().map(|e| e.to_string()).unwrap_or_default();
+    assert!(
+        e.starts_with(".lablith:4: kind `build` has no arg `keep`"),
+        "{e}"
+    );
+    assert!(e.contains("fix: remove `keep`"), "{e}");
 }
 
 #[test]

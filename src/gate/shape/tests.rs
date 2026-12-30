@@ -128,3 +128,46 @@ fn a_row_with_every_system_skipped_is_refused() {
     let e = e.err().unwrap_or_default();
     assert!(e.contains("every system of row `ci` is skipped"), "{e}");
 }
+
+/// `src/gate:V88`: `keep` sets `GIT_CLEAN_FLAGS` on every job, one `-e`
+/// per path.
+#[test]
+fn keep_spares_each_path_from_git_clean() {
+    let out = row_document(&jobs(
+        "ci|gate|x86_64-linux,aarch64-linux|-|keep=target;vendor/bundle",
+    ));
+    let line = "    GIT_CLEAN_FLAGS: '-ffdx -e target -e vendor/bundle'\n";
+    assert_eq!(out.matches(line).count(), 2, "{out}");
+}
+
+/// `src/gate:V88`: without `keep` the jobs carry no `GIT_CLEAN_FLAGS`.
+#[test]
+fn without_keep_git_clean_is_left_alone() {
+    let out = row_document(&jobs("ci|gate|x86_64-linux|-|timeout=60"));
+    assert!(!out.contains("GIT_CLEAN_FLAGS"), "{out}");
+}
+
+/// A `keep` value and the path in it each refuses.
+const BAD_KEEPS: [(&str, &str); 8] = [
+    ("a;", ""),
+    ("/abs", "/abs"),
+    ("..", ".."),
+    ("a/../b", "a/../b"),
+    ("a b", "a b"),
+    ("it's", "it's"),
+    ("a\"b", "a\"b"),
+    ("$HOME", "$HOME"),
+];
+
+/// `src/gate:V88`: a path that is empty, leaves the checkout or would
+/// break the quoted word is refused, naming the path and the fix.
+#[test]
+fn keep_refuses_a_path_that_is_not_a_plain_relative_one() {
+    for (value, path) in BAD_KEEPS {
+        let e = skipping(&format!("ci|gate|x86_64-linux|-|keep={value}"), &[]);
+        let e = e.err().unwrap_or_default();
+        assert!(e.starts_with(".lablith:4: keep path `"), "{value}: {e}");
+        assert!(e.contains(&format!("`{path}`")), "{value}: {e}");
+        assert!(e.contains("\n  fix: "), "{value}: {e}");
+    }
+}
