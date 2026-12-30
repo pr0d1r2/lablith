@@ -14,5 +14,5 @@ mod totality;
 
 pub(crate) use finding::{Finding, Problem};
 pub(crate) use listing::{CI_DIR, listing};
-pub(crate) use portable::{PortFinding, portable};
+pub(crate) use portable::{PortFinding, blocking, portable};
 pub(crate) use totality::totality;

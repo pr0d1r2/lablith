@@ -6,7 +6,7 @@ use std::path::Path;
 
 use super::exit::{FINDING, Outcome, Ran, lines};
 use super::load::{registry, rendered};
-use crate::check::{listing, portable as moves, totality};
+use crate::check::{blocking, listing, portable as moves, totality};
 use crate::core::files::File;
 use crate::r#gen::{Stale, check as compare, r#gen as write};
 
@@ -45,7 +45,8 @@ fn stale(root: &Path, files: &[File]) -> Ran {
 
 /// `check`: exit 1 naming each CI file no row generates and no
 /// `## hand-written` row lists, each bad `## hand-written` row, and each
-/// row actlith could not render (`src/check:V21`).
+/// row actlith could not render but a droppable `keep`
+/// (`src/check:V21`).
 ///
 /// # Errors
 ///
@@ -54,7 +55,7 @@ pub(crate) fn check(root: &Path) -> Ran {
     let (registry, files) = rendered(root)?;
     let on_disk = listing(root).map_err(|e| Outcome::io(root, "list", &e))?;
     let found = totality(&on_disk, &files, &registry.hand_written);
-    let unported = moves(&registry);
+    let unported = blocking(&registry);
     if found.is_empty() && unported.is_empty() {
         return Ok(Outcome::ok(""));
     }
