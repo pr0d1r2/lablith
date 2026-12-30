@@ -64,7 +64,10 @@ valid here is valid in `.actlith`. Each row is written to
 
 An unknown kind, arg or system is an error, never ignored. Args and
 systems split on `,`, so an arg value cannot hold a comma. Every kind
-takes `timeout` (job minutes, default 30).
+takes `timeout` (job minutes, default 30). `gate` also takes the
+GitLab-only `keep` (paths `git clean` spares, `;`-separated; see
+[KINDS-GITLAB.md](KINDS-GITLAB.md)), the one arg `lablith portable`
+names.
 
 ## `## images`
 

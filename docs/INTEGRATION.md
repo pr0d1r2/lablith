@@ -121,8 +121,9 @@ registry for the multi-arch index digest of the recorded tag, with
 ## Moving to GitHub
 
 The `## workflows` rows are pipelith's, the same on both forges, and
-`lablith portable` confirms none uses anything actlith lacks. The move is
-one reviewed commit: rename `.lablith` to `.actlith`, drop its
-`## images` and `## runners` sections, point `## hand-written` paths at
+`lablith portable` confirms none uses anything actlith lacks but a
+`gate` row's `keep`. The move is one reviewed commit: rename `.lablith`
+to `.actlith`, drop its `## images` and `## runners` sections and any
+`keep=` arg, point `## hand-written` paths at
 `.github/workflows/`, run `actlith gen`, and delete `.gitlab-ci.yml`,
 `.gitlab/ci/` and `scripts/lablith/`.
