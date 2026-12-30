@@ -29,6 +29,14 @@ the bytes lablith emits for the same inputs is at least a minor version
 
 ### Added
 
+- `gate` arg `keep` (GitLab-only), paths split by `;`: e.g.
+  `ci|gate|-|-|keep=target;vendor/bundle` sets
+  `GIT_CLEAN_FLAGS: '-ffdx -e target -e vendor/bundle'` on each of
+  the row's jobs in `.gitlab/ci/<id>.yml`, so a runner whose checkout
+  persists keeps those paths between jobs. A row without `keep` renders
+  the same bytes as before. A path that is empty, absolute, climbs out
+  with `..`, or holds a quote, `$`, `\` or whitespace is refused, as is
+  `keep` on another kind.
 - `## caches` (pipelith 0.2.1), columns `name|kind|url|key|push`: a row
   names a `cachix` or `https` nix binary cache. An https url and key are
   required, each a literal or `secret:NAME`; a cachix url is `-` or its

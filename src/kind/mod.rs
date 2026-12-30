@@ -23,7 +23,7 @@ pub(crate) use crate::core::kind::{
 pub(crate) use contract::{Kind, Tables};
 pub(crate) use error::KindError;
 pub(crate) use job::{Depth, NIX_IMAGE, NixJob, nix_job, runnable};
-pub(crate) use row::{EXTRAS, Row, check};
+pub(crate) use row::{EXTRAS, KEEP, Row, check};
 pub(crate) use rules::{
     ROW, bump_rules, change_rules, default_branch_rules, never_from_fork,
 };

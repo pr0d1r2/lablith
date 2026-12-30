@@ -62,7 +62,7 @@ fn a_gate_row_takes_keep() {
 /// `src/gate:V88`: only `gate` keeps paths; another kind refuses `keep`.
 #[test]
 fn another_kind_refuses_keep_naming_the_fix() {
-    let e = probed(&BUILD, "pkg|build|-|-|package=x,keep=target");
+    let e = probed(&BUILD, "pkg|build|-|pr0d1r2|package=x,keep=target");
     let e = e.err().map(|e| e.to_string()).unwrap_or_default();
     assert!(
         e.starts_with(".lablith:4: kind `build` has no arg `keep`"),

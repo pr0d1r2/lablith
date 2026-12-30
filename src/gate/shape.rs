@@ -6,7 +6,7 @@
 use crate::cache::{self, Branches};
 use crate::core::yaml::Text;
 use crate::kind::{
-    Depth, GATE, Kind, KindError, KindSpec, NixJob, Row, Secret, Tables,
+    Depth, GATE, KEEP, Kind, KindError, KindSpec, NixJob, Row, Secret, Tables,
     change_rules, nix_job, runnable,
 };
 use crate::pipeline::{Job, Stage};
@@ -38,6 +38,7 @@ impl Kind for Gate {
     }
 
     fn jobs(&self, row: &Row, tables: &Tables) -> Result<Vec<Job>, KindError> {
+        let clean = clean_flags(row)?;
         let job = |&system: &System| {
             let script = vec![command(row, system)];
             let spec = NixJob {
@@ -49,7 +50,7 @@ impl Kind for Gate {
                 script,
                 why: Some(WHY),
             };
-            nix_job(row, tables, spec)
+            Ok(kept(nix_job(row, tables, spec)?, clean.as_ref()))
         };
         runnable(row, tables)?.iter().map(job).collect()
     }
@@ -68,5 +69,73 @@ fn command(row: &Row, system: System) -> Text {
     ))
 }
 
+/// `job` with `GIT_CLEAN_FLAGS` set to `flags`, if the row keeps paths.
+fn kept(mut job: Job, flags: Option<&Text>) -> Job {
+    if let Some(flags) = flags {
+        job.variables.push(("GIT_CLEAN_FLAGS", flags.clone()));
+    }
+    job
+}
+
+/// `GIT_CLEAN_FLAGS` for the row's `keep` paths, if it gives any
+/// (`src/gate:V88`): the runner's default `-ffdx` and one `-e` per path,
+/// so a persistent checkout keeps them between jobs.
+fn clean_flags(row: &Row) -> Result<Option<Text>, KindError> {
+    let Some(keep) = row.args.get(KEEP.key) else {
+        return Ok(None);
+    };
+    let mut flags = String::from("-ffdx");
+    for path in keep.split(';') {
+        if let Some((why, fix)) = refusal(path) {
+            let what = format!("keep path `{path}` {why}");
+            return Err(KindError::row(row.args.line(), what, fix));
+        }
+        flags.push_str(" -e ");
+        flags.push_str(path);
+    }
+    Ok(Some(Text::lit(&flags)))
+}
+
+/// A check a kept path must pass: the fault, why it fails, the fix.
+type Refusal = (fn(&str) -> bool, &'static str, &'static str);
+
+/// What a kept path may not be: it must stay inside the checkout and one
+/// word in `GIT_CLEAN_FLAGS`, which the runner splits on whitespace.
+const REFUSALS: [Refusal; 4] = [
+    (
+        str::is_empty,
+        "is empty",
+        "write `keep=<path>`, paths split by `;`, e.g. \
+         `keep=target;vendor/bundle`",
+    ),
+    (
+        |p| p.starts_with('/'),
+        "is absolute",
+        "write it relative to the checkout, e.g. `keep=target`",
+    ),
+    (
+        |p| p.split('/').any(|part| part == ".."),
+        "leaves the checkout",
+        "drop `..`; keep only paths inside the checkout",
+    ),
+    (
+        |p| p.contains(unquotable),
+        "has a quote, `$`, `\\` or whitespace",
+        "keep a parent directory whose path has none of them",
+    ),
+];
+
+/// A char that would break the quoted, whitespace-split flags word.
+fn unquotable(c: char) -> bool {
+    c.is_whitespace() || matches!(c, '\'' | '"' | '`' | '$' | '\\')
+}
+
+/// Why `path` cannot be kept, and the fix (`src/gate:V88`).
+fn refusal(path: &str) -> Option<(&'static str, &'static str)> {
+    REFUSALS
+        .iter()
+        .find(|(fails, _, _)| fails(path))
+        .map(|&(_, why, fix)| (why, fix))
+}
 #[cfg(test)]
 mod tests;
