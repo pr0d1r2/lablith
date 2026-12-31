@@ -174,7 +174,9 @@ The hk gate on every supported system.
   path keeps itself: segments of letters, digits, `.`, `_` and `-`, none
   empty, `.` or `..`. Write `target`, not `./target`: `./target`,
   `vendor//bundle` or `out[1]` would keep nothing, and they, a trailing
-  `/` and anything else are refused naming the fix. Another kind
+  `/` and anything else are refused naming the fix. `git clean` removes
+  an untracked nested git repository whole, so a path inside one is not
+  kept: keep the repository itself (`keep=vendor`). Another kind
   refuses `keep`. actlith has no `keep`: `lablith portable` names the row,
   and the move to GitHub drops the arg, losing only the kept paths
   (`lablith check` lets it pass).
