@@ -42,4 +42,4 @@ V88: `keep=a;b` → `GIT_CLEAN_FLAGS: '-ffdx -e a -e b'`; else bytes unchanged; 
 
 id|status|task|cites
 T19|x|kind `gate`|`src/pipeline:V10`,`src/kind:V11`,`src/kind:V12`,`.:V24`
-T80|.|`keep` arg|V88,`.:B5`
+T80|x|`keep` arg|V88,`.:B5`
