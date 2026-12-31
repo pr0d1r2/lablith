@@ -18,6 +18,6 @@ mod pin;
 mod report;
 mod rows;
 #[cfg(test)]
-mod scratch;
+pub(crate) mod scratch;
 
 pub use entry::lablith;

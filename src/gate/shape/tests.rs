@@ -1,4 +1,5 @@
 use super::Gate;
+use crate::cli::scratch::{git, put, scratch};
 use crate::core::cache::Caches;
 use crate::kind::Purpose;
 use crate::kind::{Kind, Row, Tables, check};
@@ -148,7 +149,7 @@ fn without_keep_git_clean_is_left_alone() {
 }
 
 /// A `keep` value and the path in it each refuses.
-const BAD_KEEPS: [(&str, &str); 8] = [
+const BAD_KEEPS: [(&str, &str); 15] = [
     ("a;", ""),
     ("/abs", "/abs"),
     ("..", ".."),
@@ -157,10 +158,18 @@ const BAD_KEEPS: [(&str, &str); 8] = [
     ("it's", "it's"),
     ("a\"b", "a\"b"),
     ("$HOME", "$HOME"),
+    ("./target", "./target"),
+    ("vendor//bundle", "vendor//bundle"),
+    ("target/", "target/"),
+    ("out[1]", "out[1]"),
+    ("*.o", "*.o"),
+    ("!a", "!a"),
+    ("#a", "#a"),
 ];
 
-/// `src/gate:V88`: a path that is empty, leaves the checkout or would
-/// break the quoted word is refused, naming the path and the fix.
+/// `src/gate:V88`, `.:B5`: a path that is empty, leaves the checkout,
+/// would break the quoted word or reads as a gitignore pattern other
+/// than itself is refused, naming the path and the fix.
 #[test]
 fn keep_refuses_a_path_that_is_not_a_plain_relative_one() {
     for (value, path) in BAD_KEEPS {
@@ -169,5 +178,52 @@ fn keep_refuses_a_path_that_is_not_a_plain_relative_one() {
         assert!(e.starts_with(".lablith:4: keep path `"), "{value}: {e}");
         assert!(e.contains(&format!("`{path}`")), "{value}: {e}");
         assert!(e.contains("\n  fix: "), "{value}: {e}");
+    }
+}
+
+/// `.:B5`: `./target` is refused with the plain path as its fix.
+#[test]
+fn keep_names_the_plain_path_as_the_fix_for_a_dotted_one() {
+    let e = skipping("ci|gate|x86_64-linux|-|keep=./target", &[]);
+    let e = e.err().unwrap_or_default();
+    assert!(e.contains("`target`, not `./target`"), "{e}");
+}
+
+/// The words of `GIT_CLEAN_FLAGS` on the job of a one-system `keep` row.
+fn clean_words(keep: &str) -> Vec<String> {
+    let row = format!("ci|gate|x86_64-linux|-|keep={keep}");
+    let out = row_document(&jobs(&row));
+    out.lines()
+        .find_map(|l| l.trim().strip_prefix("GIT_CLEAN_FLAGS: '"))
+        .and_then(|l| l.strip_suffix('\''))
+        .map(|f| f.split_whitespace().map(str::to_owned).collect())
+        .unwrap_or_default()
+}
+
+/// What `git_clean_with_the_rendered_flags_spares_the_kept_paths` puts in
+/// the checkout, and whether each survives.
+const CLEANED: [(&str, bool); 4] = [
+    ("target/sentinel", true),
+    ("vendor/bundle/sentinel", true),
+    ("vendor/other/sentinel", false),
+    ("junk/sentinel", false),
+];
+
+/// `src/gate:V88`, `.:B5`: real `git clean`, given the rendered flags as
+/// the runner splits them, spares each kept path, nested ones included,
+/// and removes everything else untracked.
+#[test]
+fn git_clean_with_the_rendered_flags_spares_the_kept_paths() {
+    let root = scratch("gate-keep-clean");
+    assert!(git(&root, &["init", "-q"]));
+    for (path, _) in CLEANED {
+        put(&root, path, "x\n");
+    }
+    let words = clean_words("target;vendor/bundle");
+    let mut args = vec!["clean", "-q"];
+    args.extend(words.iter().map(String::as_str));
+    assert!(git(&root, &args), "{words:?}");
+    for (path, kept) in CLEANED {
+        assert_eq!(root.join(path).exists(), kept, "{path}: {words:?}");
     }
 }
