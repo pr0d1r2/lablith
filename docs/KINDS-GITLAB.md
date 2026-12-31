@@ -169,9 +169,12 @@ The hk gate on every supported system.
   persists between jobs (a shell executor, or a Docker executor whose
   builds directory persists): `ci|gate|-|-|timeout=60,keep=target` keeps
   cargo's `target`, `keep=vendor/bundle` an in-tree Bundler install.
-  Paths split on `;`, since `,` splits args. Each is relative to the
-  checkout, inside it (no `..`), and free of quotes, `$`, `\` and
-  whitespace; anything else is refused naming the fix. Another kind
+  Paths split on `;`, since `,` splits args. `git clean` reads each `-e`
+  value as a gitignore pattern, not a path, so only a plain relative
+  path keeps itself: segments of letters, digits, `.`, `_` and `-`, none
+  empty, `.` or `..`. Write `target`, not `./target`: `./target`,
+  `vendor//bundle` or `out[1]` would keep nothing, and they, a trailing
+  `/` and anything else are refused naming the fix. Another kind
   refuses `keep`. actlith has no `keep`: `lablith portable` names the row,
   and the move to GitHub drops the arg, losing only the kept paths
   (`lablith check` lets it pass).
