@@ -99,9 +99,12 @@ fn clean_flags(row: &Row) -> Result<Option<Text>, KindError> {
 /// A check a kept path must pass: the fault, why it fails, the fix.
 type Refusal = (fn(&str) -> bool, &'static str, &'static str);
 
-/// What a kept path may not be: it must stay inside the checkout and one
-/// word in `GIT_CLEAN_FLAGS`, which the runner splits on whitespace.
-const REFUSALS: [Refusal; 4] = [
+/// What a kept path may not be (`.:B5`): it must stay inside the
+/// checkout, and `git clean` reads each `-e` value as a gitignore
+/// pattern, not a path, so only a plain relative path, segments of
+/// letters, digits, `.`, `_` and `-`, matches itself and is kept. Those
+/// chars also keep it one word in the quoted, whitespace-split flags.
+const REFUSALS: [Refusal; 5] = [
     (
         str::is_empty,
         "is empty",
@@ -119,15 +122,22 @@ const REFUSALS: [Refusal; 4] = [
         "drop `..`; keep only paths inside the checkout",
     ),
     (
-        |p| p.contains(unquotable),
-        "has a quote, `$`, `\\` or whitespace",
-        "keep a parent directory whose path has none of them",
+        |p| p.split('/').any(|part| part.is_empty() || part == "."),
+        "is not plain: `git clean` reads it as a pattern that keeps nothing",
+        "name each directory once, with no `.` and no doubled or \
+         trailing `/`: write `target`, not `./target`",
+    ),
+    (
+        |p| p.contains(|c| !plain(c)),
+        "has a char other than a letter, digit, `.`, `_`, `-` or `/`, \
+         which `git clean` reads as a pattern or the runner splits on",
+        "keep a parent directory whose path has none: `out`, not `out[1]`",
     ),
 ];
 
-/// A char that would break the quoted, whitespace-split flags word.
-fn unquotable(c: char) -> bool {
-    c.is_whitespace() || matches!(c, '\'' | '"' | '`' | '$' | '\\')
+/// A char a kept path may hold: one `git clean` matches literally.
+const fn plain(c: char) -> bool {
+    c.is_ascii_alphanumeric() || matches!(c, '.' | '_' | '-' | '/')
 }
 
 /// Why `path` cannot be kept, and the fix (`src/gate:V88`).

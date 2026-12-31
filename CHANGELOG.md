@@ -34,9 +34,11 @@ the bytes lablith emits for the same inputs is at least a minor version
   `GIT_CLEAN_FLAGS: '-ffdx -e target -e vendor/bundle'` on each of
   the row's jobs in `.gitlab/ci/<id>.yml`, so a runner whose checkout
   persists keeps those paths between jobs. A row without `keep` renders
-  the same bytes as before. A path that is empty, absolute, climbs out
-  with `..`, or holds a quote, `$`, `\` or whitespace is refused, as is
-  `keep` on another kind. `lablith portable` names a `keep` row with the
+  the same bytes as before. Each path must be plain and relative, since
+  `git clean` reads `-e` as a pattern: segments of letters, digits, `.`,
+  `_` and `-`, none empty, `.` or `..`. `./target`, `vendor//bundle`,
+  `target/`, `out[1]`, an absolute path or one with a quote, `$` or
+  whitespace is refused naming the fix, as is `keep` on another kind. `lablith portable` names a `keep` row with the
   fix to drop it before `actlith gen`; `lablith check` lets it pass.
 - `## caches` (pipelith 0.2.1), columns `name|kind|url|key|push`: a row
   names a `cachix` or `https` nix binary cache. An https url and key are
