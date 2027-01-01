@@ -16,6 +16,8 @@
 # 2026-11-04 (src/cache/read:T74) at src/cache's file ceiling: its rows
 # are set ~12% over the measure with the read netrc rows that land next
 # (T75), 700 file, 3910 chain.
+# 2027-01-01: runner selection adds one invariant to registry and system;
+# their file ceilings rise to retain the existing rows and the new contract.
 
 # Files
 SPEC.md                      3420
@@ -37,11 +39,11 @@ src/kind/SPEC.md             1410
 src/kind/rules/SPEC.md       500
 src/pin/SPEC.md              930
 src/pipeline/SPEC.md         1220
-src/registry/SPEC.md         1000
+src/registry/SPEC.md         1100
 src/render/SPEC.md           720
 src/report/SPEC.md           1035
 src/script/SPEC.md           800
-src/system/SPEC.md           1210
+src/system/SPEC.md           1320
 src/yaml/SPEC.md             720
 tests/SPEC.md                1110
 
