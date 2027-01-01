@@ -37,12 +37,13 @@ pub(crate) struct ImagePin {
     pub(crate) digest: String,
 }
 
-/// A `## runners` row: `system|tags`.
+/// A `## runners` row: `system[:name]|tags`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct RunnerRow {
     /// The 1-based line the row is on.
     pub(crate) line: usize,
-    /// The nix system, validated by `src/system`.
+    /// The nix system, optionally followed by a named runner, validated by
+    /// `src/system`.
     pub(crate) system: String,
     /// The runner tags a job on that system carries; empty skips the
     /// system on this forge (`src/system:V72`).

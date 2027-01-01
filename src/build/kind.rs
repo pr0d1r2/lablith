@@ -113,7 +113,7 @@ fn check(plan: &Plan<'_>, tables: &Tables) -> NixJob<'static> {
     let flake = "nix flake check --all-systems --print-build-logs";
     let untagged = KNOWN
         .into_iter()
-        .filter(|&s| tables.runners.tags(s).is_err());
+        .filter(|&s| tables.runners.tags(s, None).is_err());
     let eval = |s: System| {
         let attr = format!(".#packages.{}.{}.drvPath", s.name(), plan.package);
         Text::lit(&format!("nix eval --raw {attr}"))

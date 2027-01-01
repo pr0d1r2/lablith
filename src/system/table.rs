@@ -37,62 +37,94 @@ pub(crate) enum SystemError {
     NoTags(System),
     /// `## runners` skips the system, but a job must run there (`V72`).
     Skipped(System),
+    /// A named runner was requested but no matching row exists.
+    UnknownRunner { system: System, name: String },
 }
 
 /// Runner tags per system: built-in, then `## runners` overrides.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct RunnerTable(BTreeMap<&'static str, Vec<String>>);
+pub(crate) struct RunnerTable(
+    BTreeMap<(&'static str, Option<String>), Vec<String>>,
+);
 
 impl RunnerTable {
     /// The built-in table.
     pub(crate) fn builtin() -> Self {
         let row = |&(s, tags): &(System, [&str; 2])| {
-            (s.name(), tags.iter().map(|&t| t.to_owned()).collect())
+            (
+                (s.name(), None),
+                tags.iter().map(|&t| t.to_owned()).collect(),
+            )
         };
         Self(BUILTIN.iter().map(row).collect())
     }
 
     /// This table with each `## runners` row replacing its system's tags.
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn with_overrides(
         mut self,
         rows: &[RunnerRow],
     ) -> Result<Self, SystemError> {
         for row in rows {
-            let system = neutral::parse_system(&row.system).map_err(|_| {
+            let (system_name, name) = row
+                .system
+                .split_once(':')
+                .map_or((row.system.as_str(), None), |(system, name)| {
+                    (system, Some(name.to_owned()))
+                });
+            let system = neutral::parse_system(system_name).map_err(|_| {
                 SystemError::Unknown {
                     line: row.line,
                     name: row.system.clone(),
                 }
             })?;
-            self.0.insert(system.name(), row.tags.clone());
+            self.0.insert((system.name(), name), row.tags.clone());
         }
         Ok(self)
     }
 
     /// Whether the table has a row for `system`, tags or a skip (`V75`).
     pub(crate) fn covers(&self, system: System) -> bool {
-        self.0.contains_key(system.name())
+        self.0.keys().any(|(name, _)| *name == system.name())
     }
 
     /// Whether `## runners` skips `system` on this forge (`V72`).
     pub(crate) fn skips(&self, system: System) -> bool {
-        self.0.get(system.name()).is_some_and(Vec::is_empty)
+        self.0
+            .get(&(system.name(), None))
+            .is_some_and(Vec::is_empty)
     }
 
     /// The tags a job on `system` carries, or an error naming the fix.
+    #[allow(clippy::too_many_lines)]
     pub(crate) fn tags(
         &self,
         system: System,
+        runner: Option<&str>,
     ) -> Result<&[String], SystemError> {
-        match self.0.get(system.name()) {
-            None => Err(SystemError::NoTags(system)),
-            Some(tags) if tags.is_empty() => Err(SystemError::Skipped(system)),
-            Some(tags) => Ok(tags),
+        let tags = match runner {
+            Some(name) => self
+                .0
+                .get(&(system.name(), Some(name.to_owned())))
+                .ok_or_else(|| SystemError::UnknownRunner {
+                system,
+                name: name.to_owned(),
+            })?,
+            None => self
+                .0
+                .get(&(system.name(), None))
+                .ok_or(SystemError::NoTags(system))?,
+        };
+        if tags.is_empty() {
+            Err(SystemError::Skipped(system))
+        } else {
+            Ok(tags)
         }
     }
 }
 
 impl fmt::Display for SystemError {
+    #[allow(clippy::too_many_lines)]
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let (what, fix) = match self {
             Self::Unknown { line, name } => (
@@ -101,6 +133,16 @@ impl fmt::Display for SystemError {
             ),
             Self::NoTags(system) => no_tags(system.name()),
             Self::Skipped(system) => skipped(system.name()),
+            Self::UnknownRunner { system, name } => (
+                format!(
+                    "runner `{name}` is not defined for system `{}`",
+                    system.name()
+                ),
+                format!(
+                    "add a `## runners` row `{}:{name}|<tags>`",
+                    system.name()
+                ),
+            ),
         };
         write!(f, "{what}\n  fix: {fix}")
     }

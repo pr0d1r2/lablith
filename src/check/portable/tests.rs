@@ -50,3 +50,17 @@ fn a_keep_row_is_named_with_the_drop_fix() {
         render it\n  fix: drop `keep=` from the row before `actlith gen`";
     assert_eq!(shown, [want]);
 }
+
+#[test]
+fn a_runner_row_arg_is_not_portable() {
+    let text = "format 1\n## workflows\nid|kind|systems|cache|args\n\
+                ci|gate|-|-|runner=gui\n";
+    let reg = parse(text).unwrap_or_default();
+    let shown: Vec<String> =
+        portable(&reg).iter().map(ToString::to_string).collect();
+    assert!(
+        shown
+            .first()
+            .is_some_and(|s| s.contains("arg `runner` is GitLab-only"))
+    );
+}

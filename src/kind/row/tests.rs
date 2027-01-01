@@ -45,11 +45,11 @@ fn probed(spec: &'static KindSpec, cells: &str) -> Result<Row, KindError> {
     )
 }
 
-/// `src/gate:V88`: `keep` is the one GitLab-only key, and no kind.
+/// GitLab-only keys are `keep` and the named runner selector, with no kind.
 #[test]
 fn lablith_declares_keep_as_its_only_forge_only_key() {
     let keys: Vec<&str> = EXTRAS.keys.iter().map(|k| k.key).collect();
-    assert_eq!((EXTRAS.kinds.len(), keys), (0, vec!["keep"]));
+    assert_eq!((EXTRAS.kinds.len(), keys), (0, vec!["keep", "runner"]));
 }
 
 #[test]
