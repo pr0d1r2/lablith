@@ -129,6 +129,32 @@ fn x86_64_darwin_with_a_runner_row_renders_on_that_runner() {
 }
 
 #[test]
+fn a_named_runner_selects_a_second_runner_for_the_same_system() {
+    let got = gate_jobs(
+        "ci|gate|aarch64-darwin|-|runner=gui",
+        "aarch64-darwin|nix, aarch64-darwin\n\
+         aarch64-darwin:gui|nix, aarch64-darwin, macos-gui\n",
+    );
+    assert_eq!(
+        got,
+        Ok(vec![
+            "ci:gate:aarch64-darwin|nix, aarch64-darwin, macos-gui".into()
+        ])
+    );
+}
+
+#[test]
+fn an_unknown_named_runner_is_refused() {
+    let got = gate_jobs("ci|gate|aarch64-darwin|-|runner=gui", "").err();
+    assert!(
+        got.as_deref()
+            .unwrap_or_default()
+            .contains("runner `gui` is not defined"),
+        "{got:?}"
+    );
+}
+
+#[test]
 fn x86_64_darwin_without_a_runner_row_is_refused_naming_the_fix() {
     let got = gate_jobs("ci|gate|x86_64-darwin|-|-", "").err();
     let got = got.unwrap_or_default();

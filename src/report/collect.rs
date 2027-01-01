@@ -58,7 +58,7 @@ fn row(plan: &RowPlan, tables: &Tables) -> RowReport {
 
 /// A system with the tags its jobs carry.
 fn tagged(system: crate::system::System, tables: &Tables) -> Tagged {
-    let tags = tables.runners.tags(system).map(<[String]>::to_vec);
+    let tags = tables.runners.tags(system, None).map(<[String]>::to_vec);
     Tagged {
         system: system.name(),
         tags: tags.unwrap_or_default(),

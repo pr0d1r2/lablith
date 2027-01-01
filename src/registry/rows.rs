@@ -19,7 +19,7 @@ pub(super) fn image(row: &Row) -> Result<ImagePin, ConfigError> {
     })
 }
 
-/// A `system|tags` row; at least one tag.
+/// A `system[:name]|tags` row; at least one tag.
 pub(super) fn runner(row: &Row) -> Result<RunnerRow, ConfigError> {
     let system = required(FILE, row, 0, "system")?;
     // `-` (no tags) skips the system on this forge (`src/system:V72`).

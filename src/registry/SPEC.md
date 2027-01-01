@@ -34,6 +34,7 @@ sib|src/cli|clap verbs, flags, exit codes, completions, man page
 V28: unknown kind | arg key | system | section, missing required arg, `x86_64-darwin` listed w/o `## runners` row (`src/system:V56`) → exit 2 naming it & fix; ⊥ silent default. w/ row → renders on repo's own runner (pipelith 0.2)
 V29: `.lablith` ! carry `format` line; newer than supported → exit 2 naming both versions, ⊥ best-effort parse. missing `.lablith` → `gen`|`check`|`report`|`portable` exit 2, ⊥ empty render. missing optional section (`## images`, `## runners`, `## caches`, `## hand-written`) = empty
 V55: row `id` charset = pipelith's (`RawRow::from_cells`: `[A-Za-z0-9._-]`, ⊥ leading dot) & lablith ⊥ narrows it (`.:V4`). each such id renders safely as file stem, `<id>:` job prefix, `resource_group` & quoted `rules:` string; test per form
+V76: `## runners` keys may be `system:name` to provide a second runner for a system; workflow `runner=name` is preserved as a GitLab-only arg and is validated during rendering
 
 ## §T TASKS
 

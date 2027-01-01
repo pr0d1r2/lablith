@@ -43,6 +43,7 @@ R8|runner fleet|decided (Q1): self-hosted `x86_64-linux` NixOS hosts, `shell` ex
 V56: system w/ ⊥ entry in runner table (built-in + `## runners`) → exit 2 naming system & `## runners` fix; ⊥ untagged job (would land on any shared runner)
 V72: `## runners` row `<system>|-` = SKIP: ⊥ runner for system on this forge ∴ its per-system jobs (`gate:<system>`, `build:<system>`) ⊥ rendered, build `check` evaluates it like an untagged system, `verify-cache` omits it; a job that must run on it (bump row's system, system-free jobs on `x86_64-linux`) → exit 2 naming the skip; row w/ every system skipped → exit 2; `report` marks it skipped. rows stay = `.actlith` (`.:V4`); SKIP ⊥ portability finding (GitLab-only section)
 V75: `-` systems = pipelith `DEFAULT_SYSTEMS` ∩ table (built-in + `## runners`, SKIP incl.) ∴ `x86_64-darwin` in `-` only w/ row; w/o row bytes as before
+V76: `## runners` may name a row `system:name|tags`; a workflow `runner=name` selects it for that system, while an omitted selector uses `system|tags`; an unknown named row is refused
 
 ## §T TASKS
 

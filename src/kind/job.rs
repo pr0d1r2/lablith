@@ -88,6 +88,7 @@ pub(crate) fn runnable(
 
 /// The job: `<id>:<name>`, interruptible unless it is a bump
 /// (`src/kind:V12`), which instead takes the row's resource group.
+#[allow(clippy::too_many_lines)]
 pub(crate) fn nix_job(
     row: &Row,
     tables: &Tables,
@@ -99,7 +100,10 @@ pub(crate) fn nix_job(
         comment: spec.why.map(Comment::new),
         stage: spec.stage,
         image: tables.pins.image(NIX_IMAGE)?,
-        tags: tables.runners.tags(spec.system)?.to_vec(),
+        tags: tables
+            .runners
+            .tags(spec.system, row.args.get("runner"))?
+            .to_vec(),
         timeout: row.args.timeout()?,
         interruptible: !bump,
         resource_group: bump.then(|| format!("lablith-{}", row.id)),

@@ -23,11 +23,18 @@ pub(crate) const KEEP: ArgSpec = ArgSpec {
     default: ArgDefault::None,
 };
 
+/// The GitLab-only named runner selector.
+pub(crate) const RUNNER: ArgSpec = ArgSpec {
+    key: "runner",
+    required: false,
+    default: ArgDefault::None,
+};
+
 /// The kinds and arg keys only lablith knows: `keep` alone, which
 /// `portable` names so a release drops it (`.:V4`, `src/check:V21`).
 pub(crate) const EXTRAS: Extras<'static> = Extras {
     kinds: &[],
-    keys: &[KEEP],
+    keys: &[KEEP, RUNNER],
 };
 
 /// A checked row: pipelith's row, read through `Deref`, and the cache it
