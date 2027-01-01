@@ -164,7 +164,7 @@ The hk gate on every supported system.
 - args: `command` (default `nix develop --command hk check --all --check`),
   `timeout` (job minutes, default `30`).
 - GitLab only: `keep=<path>[;<path>...]` sets
-  `GIT_CLEAN_FLAGS: '-ffdx -e <path> ...'` on every job, so the
+  `GIT_CLEAN_FLAGS: '-ffdx -e <path> ...'` on every job of that row, so the
   `git clean` before each job spares those paths in a checkout that
   persists between jobs (a shell executor, or a Docker executor whose
   builds directory persists): `ci|gate|-|-|timeout=60,keep=target` keeps
@@ -174,9 +174,14 @@ The hk gate on every supported system.
   path keeps itself: segments of letters, digits, `.`, `_` and `-`, none
   empty, `.` or `..`. Write `target`, not `./target`: `./target`,
   `vendor//bundle` or `out[1]` would keep nothing, and they, a trailing
-  `/` and anything else are refused naming the fix. `git clean` removes
-  an untracked nested git repository whole, so a path inside one is not
-  kept: keep the repository itself (`keep=vendor`). Another kind
+  `/` and anything else are refused naming the fix. A one-segment path
+  is not anchored: `target` also spares every `target` below the root.
+  `git clean` removes an untracked nested git repository or an untracked
+  symlink whole, so a path inside one is not kept: keep that ancestor
+  itself (`keep=vendor`). Other jobs on the same checkout (another row,
+  or a row without `keep`) still clean with the default flags; for paths
+  every job must spare, set `GIT_CLEAN_FLAGS` as a project CI/CD
+  variable, which overrides the flags `keep` writes. Another kind
   refuses `keep`. actlith has no `keep`: `lablith portable` names the row,
   and the move to GitHub drops the arg, losing only the kept paths
   (`lablith check` lets it pass).
