@@ -85,7 +85,7 @@ impl RunnerTable {
 
     /// Whether the table has a row for `system`, tags or a skip (`V75`).
     pub(crate) fn covers(&self, system: System) -> bool {
-        self.0.keys().any(|(name, _)| *name == system.name())
+        self.0.contains_key(&(system.name(), None))
     }
 
     /// Whether `## runners` skips `system` on this forge (`V72`).
