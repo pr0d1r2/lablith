@@ -99,7 +99,11 @@ pub(crate) fn check(
         return Err(foreign_keep(spec, row.line));
     }
     if row.systems.is_empty() {
-        checked.base.systems.retain(|&s| runners.covers(s));
+        let runner = checked.args.get(RUNNER.key).map(str::to_owned);
+        checked
+            .base
+            .systems
+            .retain(|&s| runners.covers(s, runner.as_deref()));
     }
     Ok(checked)
 }

@@ -177,6 +177,33 @@ fn a_default_row_without_a_darwin_runner_row_keeps_three_systems() {
 }
 
 #[test]
+fn a_default_row_with_a_named_darwin_runner_selects_it() {
+    let got = gate_jobs(
+        "ci|gate|-|-|runner=gui",
+        "x86_64-linux:gui|linux-gui\n\
+         aarch64-linux:gui|arm-gui\n\
+         aarch64-darwin:gui|arm-macos-gui\n\
+         x86_64-darwin:gui|macos-gui\n",
+    )
+    .unwrap_or_default();
+    assert_eq!(got.len(), 4);
+    assert!(
+        got.iter()
+            .any(|job| job == "ci:gate:x86_64-darwin|macos-gui")
+    );
+}
+
+#[test]
+fn a_default_row_without_a_selector_ignores_named_darwin_runner() {
+    let got = gate_jobs("ci|gate|-|-|-", "x86_64-darwin:gui|macos-gui\n")
+        .unwrap_or_default();
+    assert!(
+        !got.iter()
+            .any(|job| job.starts_with("ci:gate:x86_64-darwin|"))
+    );
+}
+
+#[test]
 fn a_default_row_with_a_darwin_runner_row_gates_it_too() {
     let got = gate_jobs("ci|gate|-|-|-", DARWIN_RUNNER).unwrap_or_default();
     let want = [
