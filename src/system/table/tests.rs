@@ -86,12 +86,16 @@ fn a_skip_row_leaves_its_system_without_a_runner() {
 #[test]
 fn covers_names_the_systems_a_row_or_the_builtin_maps() {
     let t = RunnerTable::builtin();
-    assert!(t.covers(System::X86_64Linux) && t.covers(System::Aarch64Darwin));
-    assert!(!t.covers(System::X86_64Darwin));
+    assert!(
+        t.covers(System::X86_64Linux, None)
+            && t.covers(System::Aarch64Darwin, None)
+    );
+    assert!(!t.covers(System::X86_64Darwin, None));
     let t = t
         .with_overrides(&[row("x86_64-darwin:gui", &["mac"])])
         .unwrap_or_else(|_| RunnerTable::builtin());
-    assert!(!t.covers(System::X86_64Darwin));
+    assert!(!t.covers(System::X86_64Darwin, None));
+    assert!(t.covers(System::X86_64Darwin, Some("gui")));
     let t = t.with_overrides(&[row("x86_64-darwin", &[])]);
-    assert!(t.is_ok_and(|t| t.covers(System::X86_64Darwin)));
+    assert!(t.is_ok_and(|t| t.covers(System::X86_64Darwin, None)));
 }
