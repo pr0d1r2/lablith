@@ -194,6 +194,17 @@ fn a_default_row_with_a_named_darwin_runner_selects_it() {
 }
 
 #[test]
+fn a_named_runner_keeps_skipped_systems_without_named_rows_skipped() {
+    let got = gate_jobs(
+        "ci|gate|-|-|runner=gui",
+        "x86_64-linux:gui|linux-gui\n\
+         aarch64-linux|-\n\
+         aarch64-darwin|-\n",
+    );
+    assert_eq!(got, Ok(vec!["ci:gate:x86_64-linux|linux-gui".into()]));
+}
+
+#[test]
 fn a_default_row_without_a_selector_ignores_named_darwin_runner() {
     let got = gate_jobs("ci|gate|-|-|-", "x86_64-darwin:gui|macos-gui\n")
         .unwrap_or_default();
