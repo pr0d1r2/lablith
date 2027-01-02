@@ -90,6 +90,11 @@ impl RunnerTable {
         }) || self.0.contains_key(&(system.name(), None))
     }
 
+    /// Whether the table has the exact named row for `system`.
+    pub(crate) fn covers_named(&self, system: System, name: &str) -> bool {
+        self.0.contains_key(&(system.name(), Some(name.to_owned())))
+    }
+
     /// Whether `## runners` skips `system` on this forge (`V72`).
     pub(crate) fn skips(&self, system: System) -> bool {
         self.0

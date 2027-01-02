@@ -93,7 +93,7 @@ fn runnable_system(
     tables: &Tables,
 ) -> bool {
     !tables.runners.skips(system)
-        || runner.is_some_and(|name| tables.runners.covers(system, Some(name)))
+        || runner.is_some_and(|name| tables.runners.covers_named(system, name))
 }
 
 /// The job: `<id>:<name>`, interruptible unless it is a bump
