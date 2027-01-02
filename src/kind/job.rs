@@ -72,11 +72,12 @@ pub(crate) fn runnable(
     row: &Row,
     tables: &Tables,
 ) -> Result<Vec<System>, KindError> {
+    let runner = row.args.get("runner");
     let systems: Vec<System> = row
         .systems
         .iter()
         .copied()
-        .filter(|&s| !tables.runners.skips(s))
+        .filter(|&s| runnable_system(s, runner, tables))
         .collect();
     if systems.is_empty() {
         let what = format!("every system of row `{}` is skipped", row.id);
@@ -84,6 +85,15 @@ pub(crate) fn runnable(
         return Err(KindError::row(row.line, what, fix));
     }
     Ok(systems)
+}
+
+fn runnable_system(
+    system: System,
+    runner: Option<&str>,
+    tables: &Tables,
+) -> bool {
+    !tables.runners.skips(system)
+        || runner.is_some_and(|name| tables.runners.covers(system, Some(name)))
 }
 
 /// The job: `<id>:<name>`, interruptible unless it is a bump
